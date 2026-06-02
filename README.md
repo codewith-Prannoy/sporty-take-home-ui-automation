@@ -10,9 +10,10 @@
 - Page Object Model
 - WDIO spec reporter
 - WDIO JSON reporter
-- Allure reporter
 
 ## Architecture
+
+Architecture diagram: `artifacts/architecture-diagram.svg`
 
 ```text
 src/
@@ -27,6 +28,7 @@ src/
     assertion.util.js
     logger.util.js
     popup.handler.js
+    report-context.util.js
     screenshot.util.js
 test/
   playback/
@@ -39,6 +41,9 @@ test/
     mobile.check.test.js
 screenshots/
 reports/
+  custom-results/
+  json-results/
+  test-report.html
 scripts/
   generate-html-report.js
 wdio.conf.js
@@ -51,10 +56,11 @@ wdio.conf.js
 - `app.config.js` acts as a centralized config adapter that converts raw `.env` string values into typed, defaulted framework settings used consistently across tests, pages, and utilities.
 - `PopupHandler` handles optional Twitch modals without failing when absent.
 - `ScreenshotUtil` creates timestamped screenshots and ensures the folder exists.
-- `AssertionUtil` centralizes assertions and records assertion steps in Allure.
+- `AssertionUtil` centralizes assertions and logs assertion checkpoints.
+- `report-context.util.js` records assertion and screenshot metadata for the static HTML report.
 - `LoggerUtil` centralizes log formatting and log-level filtering.
 - `wdio.conf.js` owns browser capabilities, mobile emulation, suites, and failure screenshots.
-- `scripts/generate-html-report.js` creates a static single-file HTML report from WDIO JSON results.
+- `scripts/generate-html-report.js` creates a static single-file HTML report from WDIO JSON results and custom assertion/screenshot metadata.
 
 ## How To Run Tests
 
@@ -128,31 +134,19 @@ npm test
 npm run test:ui
 ```
 
-Regenerate the static HTML report from the latest JSON and Allure raw results:
+Regenerate the static HTML report from the latest WDIO JSON results and custom report metadata:
 
 ```bash
 npm run report:html
 ```
 
-Generate the optional Allure HTML report from the latest Allure raw results:
-
-```bash
-npm run report:allure
-```
-
-Open the optional Allure report through the Allure local report server:
-
-```bash
-npm run report:open
-```
-
 ## Submission Artifacts
 
 - Static HTML report: `reports/test-report.html`
+- Architecture diagram: `artifacts/architecture-diagram.svg`
 - Timestamped screenshots: `screenshots/`
 - WDIO JSON report data: `reports/json-results/`
-- Allure raw report data: `reports/allure-results/`
-- Optional Allure HTML report: `reports/allure-report/`
+- Assertion and screenshot metadata: `reports/custom-results/`
 - Demo GIF, if required by the submission: `artifacts/demo.gif`
 
 `reports/`, `screenshots/`, and other generated runtime artifacts are ignored by Git and are recreated during test execution.
@@ -161,10 +155,10 @@ npm run report:open
 
 - Console output uses the WDIO spec reporter for quick local feedback.
 - WDIO JSON results are generated during every run and used to build `reports/test-report.html`.
+- Custom result metadata is generated during every run and used to show assertion checkpoints and screenshots in `reports/test-report.html`.
 - The custom HTML report is generated automatically after each WDIO run and can be opened directly as a file.
-- Allure raw results are also generated during every WDIO run.
-- Screenshots saved by the framework are attached to the Allure result when possible.
-- Screenshots from the Allure raw results are embedded into the custom HTML report when available.
+- Screenshots saved by the framework are written to `screenshots/` and embedded in the static report when captured.
+- The static report includes execution summary, test metadata, assertion checkpoints, screenshots, and failure details.
 
 ## Logging
 
@@ -187,7 +181,7 @@ LOG_LEVEL=debug
 
 ## Assertions
 
-Test scenarios use explicit assertions after critical actions. Browser and element state checks use WDIO `expect`, while plain value checks use Node.js `assert/strict`. Assertion helpers in `src/utils/assertion.util.js` wrap each check in an Allure step, so passed and failed assertion points are visible in the reports.
+Test scenarios use explicit assertions after critical actions. Browser and element state checks use WDIO `expect`, while plain value checks use Node.js `assert/strict`. Assertion helpers in `src/utils/assertion.util.js` centralize assertion logging, failure messages, and static report checkpoints.
 
 ## Stability Strategy
 
@@ -198,7 +192,6 @@ Test scenarios use explicit assertions after critical actions. Browser and eleme
 - Uses mobile emulation consistently for Twitch mobile flows.
 - Handles optional popups defensively.
 - Captures screenshots on failure from the WDIO `afterTest` hook.
-- Attaches saved screenshots to the Allure report.
 - Adds one Mocha retry only to the assignment UI flow, where live-site instability is most likely.
 - Logs major test steps through the shared logger for easier reviewer/debug visibility.
 
@@ -207,7 +200,7 @@ Test scenarios use explicit assertions after critical actions. Browser and eleme
 - Twitch is a live third-party site, so markup, content ordering, modals, and search results can change.
 - The selected streamer/channel is the first available result matching current selectors, not a fixed channel.
 - Network speed, geolocation, consent behavior, and experiments can affect load times.
-- This framework intentionally avoids heavy reporting and visual validation to keep the assignment focused.
+- This framework intentionally avoids external report servers and visual validation to keep the assignment focused.
 
 ## Assignment Flow Covered
 

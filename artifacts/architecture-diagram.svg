@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-labelledby="title desc">
+  <title id="title">WebdriverIO Twitch Mobile Automation Framework Architecture</title>
+  <desc id="desc">Architecture diagram showing environment configuration, WebdriverIO orchestration, Mocha suites, page objects, utilities, browser execution, and reporting artifacts.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M2,2 L10,6 L2,10 Z" fill="#344054" />
+    </marker>
+    <style>
+      .canvas { fill: #f8fafc; }
+      .title { fill: #101828; font: 700 30px Arial, Helvetica, sans-serif; }
+      .subtitle { fill: #475467; font: 16px Arial, Helvetica, sans-serif; }
+      .section { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; rx: 12; }
+      .section-title { fill: #0f172a; font: 700 18px Arial, Helvetica, sans-serif; }
+      .box { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5; rx: 8; }
+      .box-blue { fill: #eff6ff; stroke: #2563eb; }
+      .box-green { fill: #ecfdf3; stroke: #16a34a; }
+      .box-orange { fill: #fff7ed; stroke: #ea580c; }
+      .box-purple { fill: #f5f3ff; stroke: #7c3aed; }
+      .box-red { fill: #fff1f2; stroke: #e11d48; }
+      .label { fill: #101828; font: 700 15px Arial, Helvetica, sans-serif; }
+      .body { fill: #344054; font: 13px Arial, Helvetica, sans-serif; }
+      .small { fill: #475467; font: 12px Arial, Helvetica, sans-serif; }
+      .arrow { stroke: #344054; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .soft-arrow { stroke: #64748b; stroke-width: 1.7; fill: none; marker-end: url(#arrow); stroke-dasharray: 6 5; }
+    </style>
+  </defs>
+
+  <rect class="canvas" x="0" y="0" width="1280" height="760" />
+  <text class="title" x="60" y="58">WebdriverIO Twitch Mobile Automation Framework</text>
+  <text class="subtitle" x="60" y="86">Mobile-emulated Chrome tests using Mocha, Page Object Model, reusable utilities, and generated reports.</text>
+
+  <rect class="section" x="60" y="126" width="250" height="192" />
+  <text class="section-title" x="84" y="158">Configuration Inputs</text>
+  <rect class="box box-blue" x="84" y="182" width="202" height="54" />
+  <text class="label" x="104" y="204">.env / .env.example</text>
+  <text class="body" x="104" y="224">Runtime values and defaults</text>
+  <rect class="box box-blue" x="84" y="250" width="202" height="44" />
+  <text class="label" x="104" y="277">src/config/app.config.js</text>
+
+  <rect class="section" x="380" y="126" width="260" height="192" />
+  <text class="section-title" x="404" y="158">WDIO Orchestration</text>
+  <rect class="box box-purple" x="404" y="182" width="212" height="54" />
+  <text class="label" x="424" y="204">wdio.conf.js</text>
+  <text class="body" x="424" y="224">Capabilities, suites, hooks</text>
+  <rect class="box box-purple" x="404" y="250" width="212" height="44" />
+  <text class="label" x="424" y="277">Chrome mobile emulation</text>
+
+  <rect class="section" x="710" y="126" width="250" height="192" />
+  <text class="section-title" x="734" y="158">Test Suites</text>
+  <rect class="box box-green" x="734" y="182" width="202" height="44" />
+  <text class="label" x="754" y="209">test/playback</text>
+  <rect class="box box-green" x="734" y="238" width="202" height="44" />
+  <text class="label" x="754" y="265">test/search + smoke</text>
+  <rect class="box box-green" x="734" y="294" width="202" height="0" />
+  <text class="small" x="754" y="303">Mocha scenarios call page objects</text>
+
+  <rect class="section" x="1010" y="126" width="210" height="192" />
+  <text class="section-title" x="1034" y="158">Live Target</text>
+  <rect class="box box-red" x="1034" y="182" width="162" height="54" />
+  <text class="label" x="1054" y="204">Twitch</text>
+  <text class="body" x="1054" y="224">https://www.twitch.tv</text>
+  <rect class="box box-red" x="1034" y="250" width="162" height="44" />
+  <text class="label" x="1054" y="277">Streamer pages</text>
+
+  <rect class="section" x="110" y="398" width="390" height="214" />
+  <text class="section-title" x="134" y="430">Page Object Layer</text>
+  <rect class="box box-orange" x="134" y="454" width="162" height="48" />
+  <text class="label" x="154" y="484">BasePage</text>
+  <rect class="box box-orange" x="314" y="454" width="162" height="48" />
+  <text class="label" x="334" y="484">HomePage</text>
+  <rect class="box box-orange" x="134" y="522" width="162" height="48" />
+  <text class="label" x="154" y="552">SearchPage</text>
+  <rect class="box box-orange" x="314" y="522" width="162" height="48" />
+  <text class="label" x="334" y="552">StreamerPage</text>
+  <text class="small" x="134" y="594">Selectors and reusable browser actions live outside test files.</text>
+
+  <rect class="section" x="580" y="398" width="300" height="214" />
+  <text class="section-title" x="604" y="430">Shared Utilities</text>
+  <rect class="box box-blue" x="604" y="454" width="112" height="44" />
+  <text class="label" x="624" y="481">Logger</text>
+  <rect class="box box-blue" x="740" y="454" width="116" height="44" />
+  <text class="label" x="760" y="481">Assertions</text>
+  <rect class="box box-blue" x="604" y="522" width="112" height="44" />
+  <text class="label" x="624" y="549">Popups</text>
+  <rect class="box box-blue" x="740" y="522" width="116" height="44" />
+  <text class="label" x="760" y="549">Screenshots</text>
+  <rect class="box box-blue" x="604" y="578" width="252" height="34" />
+  <text class="label" x="624" y="601">ReportContext</text>
+
+  <rect class="section" x="960" y="398" width="260" height="214" />
+  <text class="section-title" x="984" y="430">Runtime Artifacts</text>
+  <rect class="box box-green" x="984" y="454" width="212" height="44" />
+  <text class="label" x="1004" y="481">reports/json-results</text>
+  <rect class="box box-green" x="984" y="510" width="212" height="44" />
+  <text class="label" x="1004" y="537">reports/custom-results</text>
+  <rect class="box box-green" x="984" y="566" width="212" height="44" />
+  <text class="label" x="1004" y="593">screenshots/</text>
+
+  <rect class="section" x="420" y="652" width="440" height="78" />
+  <text class="section-title" x="444" y="682">Static Report Generation</text>
+  <text class="body" x="444" y="704">generate-html-report.js combines WDIO JSON, assertion metadata, and screenshots.</text>
+  <text class="body" x="444" y="722">Output: reports/test-report.html</text>
+
+  <path class="arrow" d="M310 222 H380" />
+  <path class="arrow" d="M640 222 H710" />
+  <path class="arrow" d="M960 222 H1010" />
+  <path class="arrow" d="M835 318 C835 356 470 356 420 398" />
+  <path class="soft-arrow" d="M835 318 C835 362 700 362 700 398" />
+  <path class="arrow" d="M500 505 H580" />
+  <path class="arrow" d="M880 505 H960" />
+  <path class="soft-arrow" d="M856 595 C910 595 930 523 960 523" />
+  <path class="arrow" d="M1090 398 C1090 350 1090 330 1090 318" />
+  <path class="arrow" d="M960 588 C900 628 820 646 760 652" />
+</svg>

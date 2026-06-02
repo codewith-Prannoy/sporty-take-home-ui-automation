@@ -1,22 +1,30 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { step } = require('@wdio/allure-reporter');
 const logger = require('./logger.util');
+const { recordAssertion } = require('./report-context.util');
 
 /**
- * Runs an assertion inside an Allure step so the report shows which validation passed or failed.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * Runs an assertion with consistent framework logging.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {Function} assertionCallback - Assertion logic to execute.
  * @returns {Promise<*>} The assertion callback result.
  */
 async function runAssertion(description, assertionCallback) {
   logger.info(`[Assertion] ${description}`);
-  return step(`ASSERT: ${description}`, assertionCallback);
+
+  try {
+    const result = await assertionCallback();
+    recordAssertion(description, 'passed');
+    return result;
+  } catch (error) {
+    recordAssertion(description, 'failed', error);
+    throw error;
+  }
 }
 
 /**
  * Asserts that a WebdriverIO element is displayed.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {WebdriverIO.Element} element - Element expected to be visible.
  * @returns {Promise<void>}
  */
@@ -28,7 +36,7 @@ async function assertElementDisplayed(description, element) {
 
 /**
  * Asserts that the current browser URL contains expected text.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {string} expectedText - Text expected in the current URL.
  * @returns {Promise<void>}
  */
@@ -45,7 +53,7 @@ async function assertCurrentUrlContains(description, expectedText) {
 
 /**
  * Asserts that the current browser URL does not contain excluded text.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {string} excludedText - Text that must not be present in the current URL.
  * @returns {Promise<void>}
  */
@@ -62,7 +70,7 @@ async function assertCurrentUrlExcludes(description, excludedText) {
 
 /**
  * Asserts that a numeric value is greater than the expected minimum value.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {number} actual - Actual numeric value.
  * @param {number} expectedMinimum - Lower bound the actual value must exceed.
  * @returns {Promise<void>}
@@ -78,7 +86,7 @@ async function assertGreaterThan(description, actual, expectedMinimum) {
 
 /**
  * Asserts that a numeric value is greater than or equal to the expected minimum value.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {number} actual - Actual numeric value.
  * @param {number} expectedMinimum - Inclusive lower bound.
  * @returns {Promise<void>}
@@ -94,7 +102,7 @@ async function assertGreaterThanOrEqual(description, actual, expectedMinimum) {
 
 /**
  * Asserts that a numeric value is less than or equal to the expected maximum value.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {number} actual - Actual numeric value.
  * @param {number} expectedMaximum - Inclusive upper bound.
  * @returns {Promise<void>}
@@ -110,7 +118,7 @@ async function assertLessThanOrEqual(description, actual, expectedMaximum) {
 
 /**
  * Asserts that a string value matches the provided regular expression.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {string} actual - Actual string value.
  * @param {RegExp} expectedPattern - Regular expression the actual value must match.
  * @returns {Promise<void>}
@@ -127,7 +135,7 @@ async function assertMatches(description, actual, expectedPattern) {
 
 /**
  * Asserts that the current browser title contains expected text.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {string} expectedText - Text expected in the current browser title.
  * @returns {Promise<void>}
  */
@@ -144,7 +152,7 @@ async function assertTitleContains(description, expectedText) {
 
 /**
  * Asserts that a file exists on disk.
- * @param {string} description - Human-readable assertion description shown in logs and Allure.
+ * @param {string} description - Human-readable assertion description shown in logs.
  * @param {string} filePath - Absolute or relative path to the expected file.
  * @returns {Promise<void>}
  */

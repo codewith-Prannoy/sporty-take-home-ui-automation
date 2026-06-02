@@ -3,10 +3,11 @@ const path = require('node:path');
 const appConfig = require('./src/config/app.config');
 const { takeScreenshot } = require('./src/utils/screenshot.util');
 const logger = require('./src/utils/logger.util');
+const reportContext = require('./src/utils/report-context.util');
 const { generateHtmlReport } = require('./scripts/generate-html-report');
 
-const allureResultsDir = path.join(__dirname, 'reports/allure-results');
 const jsonResultsDir = path.join(__dirname, 'reports/json-results');
+const customResultsDir = path.join(__dirname, 'reports/custom-results');
 const htmlReportFile = path.join(__dirname, 'reports/test-report.html');
 
 const chromeArgs = [
@@ -70,11 +71,6 @@ exports.config = {
   framework: 'mocha',
   reporters: [
     'spec',
-    ['allure', {
-      outputDir: 'reports/allure-results',
-      disableWebdriverStepsReporting: true,
-      disableWebdriverScreenshotsReporting: true
-    }],
     ['json', {
       outputDir: jsonResultsDir,
       outputFileFormat: ({ cid }) => `wdio-${cid}.json`
@@ -89,10 +85,10 @@ exports.config = {
   outputDir: path.join(__dirname, appConfig.reportsDir),
 
   onPrepare() {
-    fs.rmSync(allureResultsDir, { recursive: true, force: true });
-    fs.mkdirSync(allureResultsDir, { recursive: true });
     fs.rmSync(jsonResultsDir, { recursive: true, force: true });
     fs.mkdirSync(jsonResultsDir, { recursive: true });
+    fs.rmSync(customResultsDir, { recursive: true, force: true });
+    fs.mkdirSync(customResultsDir, { recursive: true });
     fs.rmSync(htmlReportFile, { force: true });
   },
 
@@ -103,19 +99,27 @@ exports.config = {
     logger.info(`[WDIO Config] BASE_URL=${appConfig.baseUrl}`);
   },
 
-  async afterTest(test, context, { error }) {
-    if (!error) {
-      return;
-    }
+  beforeTest(test) {
+    reportContext.startTest(test);
+  },
 
-    logger.info(`[WDIO] Test failed. Capturing screenshot for: ${test.title}`);
-    await takeScreenshot(test.title);
+  async afterTest(test, context, { error }) {
+    try {
+      if (error) {
+        logger.info(`[WDIO] Test failed. Capturing screenshot for: ${test.title}`);
+        await takeScreenshot(test.title);
+      }
+    } catch (screenshotError) {
+      logger.warn(`[WDIO] Failure screenshot skipped: ${screenshotError.message}`);
+    } finally {
+      reportContext.completeTest(test, error, customResultsDir);
+    }
   },
 
   onComplete() {
     const reportPath = generateHtmlReport({
       jsonResultsDir,
-      allureResultsDir,
+      customResultsDir,
       outputFile: htmlReportFile
     });
 

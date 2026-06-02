@@ -3,7 +3,7 @@ const path = require('node:path');
 
 const DEFAULT_OPTIONS = {
   jsonResultsDir: path.resolve(process.cwd(), 'reports/json-results'),
-  allureResultsDir: path.resolve(process.cwd(), 'reports/allure-results'),
+  customResultsDir: path.resolve(process.cwd(), 'reports/custom-results'),
   outputFile: path.resolve(process.cwd(), 'reports/test-report.html')
 };
 
@@ -61,6 +61,10 @@ function getStateClass(state) {
   return 'unknown';
 }
 
+function normalizeMatchValue(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
 function flattenWdioResults(results) {
   return results.flatMap((result) => (
     result.suites || []
@@ -81,93 +85,101 @@ function flattenWdioResults(results) {
   }))));
 }
 
-function flattenAllureResults(results, allureResultsDir) {
-  return results
-    .filter((result) => result.name)
-    .map((result) => ({
-      name: result.name,
-      fullName: result.fullName,
-      status: result.status,
-      steps: result.steps || [],
-      attachments: (result.steps || []).flatMap((step) => (
-        step.attachments || []
-      ).map((attachment) => ({
-        stepName: step.name,
-        name: attachment.name,
-        type: attachment.type,
-        source: attachment.source,
-        absolutePath: path.join(allureResultsDir, attachment.source)
-      })))
-    }));
-}
-
-function findAllureMatch(test, allureResults) {
-  return allureResults.find((result) => (
-    result.name === test.name
-      && (!result.fullName || result.fullName.includes(test.suiteName))
-  )) || allureResults.find((result) => result.name === test.name);
-}
-
-function getAttachmentImageData(attachment) {
-  if (!attachment.type?.startsWith('image/') || !fs.existsSync(attachment.absolutePath)) {
-    return null;
-  }
-
-  const encodedImage = fs.readFileSync(attachment.absolutePath).toString('base64');
-  return `data:${attachment.type};base64,${encodedImage}`;
-}
-
 function renderError(error) {
   if (!error) {
-    return '';
+    return '<p class="muted">No failure details captured for this test.</p>';
   }
 
   const message = error.message || error.stack || JSON.stringify(error);
   return `<pre class="error">${escapeHtml(message)}</pre>`;
 }
 
-function renderSteps(steps) {
-  if (!steps.length) {
-    return '<p class="muted">No assertion/reporting steps were captured.</p>';
+function findCustomResult(test, customResults) {
+  const testName = normalizeMatchValue(test.name);
+  const suiteName = normalizeMatchValue(test.suiteName);
+
+  return customResults
+    .filter((result) => normalizeMatchValue(result.name) === testName)
+    .filter((result) => {
+      const resultSuiteName = normalizeMatchValue(result.suiteName);
+      return !resultSuiteName || resultSuiteName === 'unknown suite' || resultSuiteName === suiteName;
+    })
+    .sort((left, right) => (right.end || 0) - (left.end || 0))[0];
+}
+
+function renderAssertions(assertions = []) {
+  if (!assertions.length) {
+    return '<p class="muted">No assertion checkpoints were captured.</p>';
   }
 
   return `
     <ol class="steps">
-      ${steps.map((step) => `
+      ${assertions.map((assertion) => `
         <li>
-          <span class="status-pill ${getStateClass(step.status || 'passed')}">${escapeHtml(step.status || 'passed')}</span>
-          ${escapeHtml(step.name)}
+          <span class="status-pill ${getStateClass(assertion.status)}">${escapeHtml(assertion.status)}</span>
+          <span>${escapeHtml(assertion.description)}</span>
+          ${assertion.message ? `<pre class="inline-error">${escapeHtml(assertion.message)}</pre>` : ''}
         </li>
       `).join('')}
     </ol>
   `;
 }
 
-function renderAttachments(attachments) {
-  const imageAttachments = attachments
-    .map((attachment) => ({
-      ...attachment,
-      imageData: getAttachmentImageData(attachment)
-    }))
-    .filter((attachment) => attachment.imageData);
+function getImageMimeType(filePath) {
+  const extension = path.extname(filePath).toLowerCase();
 
-  if (!imageAttachments.length) {
-    return '';
+  if (extension === '.jpg' || extension === '.jpeg') {
+    return 'image/jpeg';
+  }
+
+  if (extension === '.gif') {
+    return 'image/gif';
+  }
+
+  if (extension === '.webp') {
+    return 'image/webp';
+  }
+
+  return 'image/png';
+}
+
+function getScreenshotImageData(screenshot) {
+  if (!screenshot?.filePath || !fs.existsSync(screenshot.filePath)) {
+    return null;
+  }
+
+  const encodedImage = fs.readFileSync(screenshot.filePath).toString('base64');
+  return `data:${getImageMimeType(screenshot.filePath)};base64,${encodedImage}`;
+}
+
+function renderScreenshots(screenshots = []) {
+  const imageScreenshots = screenshots
+    .map((screenshot) => ({
+      ...screenshot,
+      imageData: getScreenshotImageData(screenshot)
+    }))
+    .filter((screenshot) => screenshot.imageData);
+
+  if (!imageScreenshots.length) {
+    return '<p class="muted">No screenshots were captured for this test.</p>';
   }
 
   return `
     <div class="screenshots">
-      ${imageAttachments.map((attachment) => `
+      ${imageScreenshots.map((screenshot) => `
         <figure>
-          <img src="${attachment.imageData}" alt="${escapeHtml(attachment.name)}" />
-          <figcaption>${escapeHtml(attachment.stepName || attachment.name)}</figcaption>
+          <img src="${screenshot.imageData}" alt="${escapeHtml(screenshot.label)}" />
+          <figcaption>
+            ${escapeHtml(screenshot.label)}
+            <span>${escapeHtml(screenshot.relativePath || screenshot.filePath)}</span>
+          </figcaption>
         </figure>
       `).join('')}
     </div>
   `;
 }
 
-function buildHtmlReport({ tests, allureResults, generatedAt }) {
+function buildHtmlReport({ tests, customResults, generatedAt }) {
   const totals = tests.reduce((summary, test) => {
     summary.total += 1;
     summary[test.state] = (summary[test.state] || 0) + 1;
@@ -292,16 +304,28 @@ function buildHtmlReport({ tests, allureResults, generatedAt }) {
     .unknown { background: var(--unknown); }
 
     .steps {
-      margin: 8px 0 16px;
+      margin: 8px 0 20px;
       padding-left: 24px;
     }
 
     .steps li {
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
     .steps .status-pill {
       margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .inline-error {
+      background: #fff1f0;
+      border: 1px solid #ffccc7;
+      border-radius: 6px;
+      color: #7a271a;
+      margin: 8px 0 0;
+      overflow: auto;
+      padding: 8px;
+      white-space: pre-wrap;
     }
 
     .screenshots {
@@ -326,6 +350,11 @@ function buildHtmlReport({ tests, allureResults, generatedAt }) {
       color: var(--muted);
       font-size: 13px;
       margin-top: 6px;
+    }
+
+    figcaption span {
+      display: block;
+      word-break: break-all;
     }
 
     .error {
@@ -359,9 +388,7 @@ function buildHtmlReport({ tests, allureResults, generatedAt }) {
 
     <section>
       ${tests.map((test) => {
-        const allureMatch = findAllureMatch(test, allureResults);
-        const steps = allureMatch?.steps || [];
-        const attachments = allureMatch?.attachments || [];
+        const customResult = findCustomResult(test, customResults);
 
         return `
           <article class="test-card">
@@ -378,10 +405,12 @@ function buildHtmlReport({ tests, allureResults, generatedAt }) {
               <span class="status-pill ${getStateClass(test.state)}">${escapeHtml(test.state)}</span>
             </div>
             <div class="test-body">
+              <h3>Assertions</h3>
+              ${renderAssertions(customResult?.assertions)}
+              <h3>Screenshots</h3>
+              ${renderScreenshots(customResult?.screenshots)}
+              <h3>Failure Details</h3>
               ${renderError(test.error)}
-              <h3>Assertions and Steps</h3>
-              ${renderSteps(steps)}
-              ${renderAttachments(attachments)}
             </div>
           </article>
         `;
@@ -399,14 +428,11 @@ function generateHtmlReport(options = {}) {
   };
 
   const wdioResults = readJsonFiles(mergedOptions.jsonResultsDir);
-  const allureResults = flattenAllureResults(
-    readJsonFiles(mergedOptions.allureResultsDir),
-    mergedOptions.allureResultsDir
-  );
+  const customResults = readJsonFiles(mergedOptions.customResultsDir);
   const tests = flattenWdioResults(wdioResults);
   const html = buildHtmlReport({
     tests,
-    allureResults,
+    customResults,
     generatedAt: Date.now()
   });
 

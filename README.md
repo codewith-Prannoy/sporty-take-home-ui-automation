@@ -64,30 +64,76 @@ wdio.conf.js
 
 ## How To Run Tests
 
-Install dependencies:
+### Prerequisites
+
+- Node.js 18 or newer
+- npm
+- Google Chrome
+
+### macOS
 
 ```bash
 npm install
+cp .env.example .env
+npm test
 ```
 
-Environment values are loaded from `.env`. A committed `.env.example` is provided as a template:
+### Windows PowerShell
+
+```powershell
+npm install
+Copy-Item .env.example .env
+npm test
+```
+
+### Windows Command Prompt
+
+```bat
+npm install
+copy .env.example .env
+npm test
+```
+
+Environment values are loaded from `.env`. The committed `.env.example` is provided as a template:
 
 ```text
 BASE_URL=https://www.twitch.tv
 GOOGLE_URL=https://www.google.com
 SEARCH_TERM=StarCraft II
+DEFAULT_TIMEOUT=15000
+SCREENSHOT_DIR=screenshots
+REPORTS_DIR=reports/wdio-logs
+
+BROWSER_NAME=chrome
 HEADLESS=true
 MOBILE_EMULATION=false
 MOBILE_DEVICE_NAME=iPhone X
-DEFAULT_TIMEOUT=15000
+DESKTOP_WINDOW_SIZE=1440,1000
+MOBILE_WINDOW_SIZE=375,812
+MOBILE_MIN_WINDOW_WIDTH=300
+MOBILE_MAX_WINDOW_WIDTH=650
+MOBILE_MIN_VIEWPORT_WIDTH=300
+MOBILE_MAX_VIEWPORT_WIDTH=430
+MOBILE_MIN_VIEWPORT_HEIGHT=500
+
+LOG_LEVEL=info
+CONNECTION_RETRY_TIMEOUT=120000
+CONNECTION_RETRY_COUNT=2
+MOCHA_TIMEOUT=60000
+WAIT_INTERVAL=250
+STREAMER_URL_WAIT_INTERVAL=500
+POPUP_TIMEOUT=3000
+POPUP_CLICK_TIMEOUT=2000
+DEBUG_PAUSE_MS=5000
+
 SEARCH_SCROLL_TIMES=2
 SEARCH_SCROLL_PIXELS=700
 UI_RETRIES=1
-DEBUG_PAUSE_MS=5000
-LOG_LEVEL=info
 ```
 
-All framework and test data values are read through `app.config.js`, which is backed by `.env`. Set `HEADLESS=false` to see Chrome, or `HEADLESS=true` to run headless. Mobile-focused scripts intentionally override only `MOBILE_EMULATION=true` so they always run with the iPhone X capability.
+All framework and test data values are read through `app.config.js`, which is backed by `.env`. Set `HEADLESS=false` to see Chrome, or `HEADLESS=true` to run headless. Mobile-focused scripts intentionally override only `MOBILE_EMULATION=true` through `cross-env`, so the same npm commands work on macOS, Windows PowerShell, and Windows Command Prompt.
+
+If you already have a `.env` file, keep it and update only the values you need instead of replacing it.
 
 Run all UI tests with Chrome mobile emulation:
 
@@ -142,12 +188,9 @@ npm run report:html
 
 ## Submission Artifacts
 
-- Static HTML report: `reports/test-report.html`
+- Static HTML report: `artifacts/test-report.html`
 - Architecture diagram: `artifacts/architecture-diagram.svg`
-- Timestamped screenshots: `screenshots/`
-- WDIO JSON report data: `reports/json-results/`
-- Assertion and screenshot metadata: `reports/custom-results/`
-- Demo GIF, if required by the submission: `artifacts/demo.gif`
+- Demo GIF: `artifacts/demo.gif`
 
 `reports/`, `screenshots/`, and other generated runtime artifacts are ignored by Git and are recreated during test execution.
 
@@ -213,3 +256,30 @@ Test scenarios use explicit assertions after critical actions. Browser and eleme
 7. Handle modal or popup if present.
 8. Wait for the streamer/channel page and player area.
 9. Capture screenshots.
+
+## Additional Test Flows Covered
+
+### Mobile Emulation Check
+
+1. Open the configured Google URL in Chrome mobile emulation.
+2. Capture browser window size, viewport size, and user agent.
+3. Validate the browser window width is within the configured mobile range.
+4. Validate the viewport width and height are within the configured mobile boundaries.
+5. Validate the user agent identifies a mobile browser.
+
+### Twitch Smoke Flow
+
+1. Open `https://www.twitch.tv` in mobile emulation.
+2. Validate the current URL contains `twitch.tv`.
+3. Validate the browser title contains `Twitch`.
+4. Validate the Twitch page body is displayed.
+
+### Twitch Search Flow
+
+1. Open `https://www.twitch.tv` in mobile emulation.
+2. Open the mobile search entry point.
+3. Search for the configured search term, defaulting to `StarCraft II`.
+4. Wait for search results to be displayed.
+5. Scroll through the search results using the configured scroll count.
+6. Validate the page scroll position increased.
+7. Validate a search result remains visible after scrolling.
